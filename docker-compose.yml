@@ -1,0 +1,54 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: tilaxi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-workspace_engine}
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-workspace_engine}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - tilaxi-network
+
+  # Workspace Engine Service
+  workspace-engine:
+    build:
+      context: ./workspace-engine
+      dockerfile: Dockerfile
+    container_name: tilaxi-workspace-engine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_PORT: ${APP_PORT:-8080}
+      POSTGRES_DSN_READ: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-workspace_engine}?sslmode=disable
+      POSTGRES_DSN_WRITE: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-workspace_engine}?sslmode=disable
+      SHUTDOWN_TIMEOUT_SECONDS: ${SHUTDOWN_TIMEOUT_SECONDS:-30}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    # Health check removed - scratch image has no shell/utilities
+    # For production, use external health checks (load balancer, k8s, etc)
+    networks:
+      - tilaxi-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  tilaxi-network:
+    driver: bridge
