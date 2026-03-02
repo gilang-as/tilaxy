@@ -14,6 +14,8 @@ import (
 	"github.com/tilaxi/workspace-engine/internal/config"
 	"github.com/tilaxi/workspace-engine/repository"
 	"github.com/tilaxi/workspace-engine/usecase"
+
+	_ "github.com/lib/pq"
 )
 
 func RunAPI() error {
