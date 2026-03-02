@@ -101,6 +101,7 @@ Skill definitions live in `.claude/skills/`. Aka selects the appropriate skill(s
 | run-tests | `run-tests.md` | Test execution and result recording |
 | code-review | `code-review.md` | Code review requests |
 | generate-report | `generate-report.md` | Progress or summary reports |
+| commit-message | `commit-message.md` | Stage, commit, and push changes to git |
 
 Read the relevant skill file before executing to follow its defined steps.
 
@@ -142,8 +143,8 @@ Read the relevant skill file before executing to follow its defined steps.
 
 ## Current Ticket Counter
 
-> Last ticket: **TXKT-0002**
-> Next ticket: **TXKT-0003**
+> Last ticket: **TXKT-0003**
+> Next ticket: **TXKT-0004**
 
 Update this section each time a new ticket is created.
 
