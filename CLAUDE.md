@@ -143,8 +143,8 @@ Read the relevant skill file before executing to follow its defined steps.
 
 ## Current Ticket Counter
 
-> Last ticket: **TXKT-0004**
-> Next ticket: **TXKT-0005**
+> Last ticket: **TXKT-0032**
+> Next ticket: **TXKT-0033**
 
 Update this section each time a new ticket is created.
 
