@@ -103,7 +103,7 @@ func (e *Environments) Validate() error {
 	// Required: LOG_LEVEL (must be valid)
 	validLogLevels := []string{"DEBUG", "INFO", "WARN", "ERROR"}
 	if !contains(validLogLevels, e.Logging.Level) {
-		return fmt.Errorf("invalid LOG_LEVEL '%s', must be one of: %s", 
+		return fmt.Errorf("invalid LOG_LEVEL '%s', must be one of: %s",
 			e.Logging.Level, strings.Join(validLogLevels, ", "))
 	}
 
