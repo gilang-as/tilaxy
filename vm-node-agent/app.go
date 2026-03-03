@@ -2,70 +2,75 @@ package vmnodeagent
 
 import (
 	"context"
-	"errors"
+	"fmt"
+	"log"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
+	"github.com/gofiber/fiber/v2"
 	"github.com/tilaxi/vm-node-agent/handler"
 	"github.com/tilaxi/vm-node-agent/internal/config"
-	"github.com/tilaxi/vm-node-agent/internal/log"
+	"github.com/tilaxi/vm-node-agent/usecase"
 )
 
-// RunAPI initializes and starts the VM Node Agent service
 func RunAPI() error {
-	log.Info.Println("VM Node Agent service starting...")
-
-	// Load configuration
-	cfg, err := config.Load()
+	envs, err := config.LoadEnvironments()
 	if err != nil {
-		log.Error.Printf("Failed to load configuration: %v", err)
 		return err
 	}
 
-	// Initialize HTTP server
-	server := handler.NewServer(cfg.Address())
+	log.Printf("Starting vm-node-agent service on port %s", envs.AppPort)
+	log.Printf("Graceful shutdown timeout: %v", envs.ShutdownTimeout)
 
-	// Channel to listen for errors from the server
+	// Initialize use case
+	useCase := usecase.NewUseCase()
+
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage: false,
+	})
+
+	h := handler.NewHTTPHandler(useCase)
+	h.Register(app)
+
+	// Channel to listen for errors coming from the listener
 	serverErrors := make(chan error, 1)
 
-	// Start HTTP server in a goroutine
+	// Start the server in a goroutine
 	go func() {
-		log.Info.Printf("HTTP server listening on %s", cfg.Address())
-		serverErrors <- server.Start()
+		log.Printf("Server is listening on :%s", envs.AppPort)
+		serverErrors <- app.Listen(":" + envs.AppPort)
 	}()
 
-	// Channel to listen for interrupt signals for graceful shutdown
+	// Channel to listen for interrupt or terminate signals from OS
 	shutdown := make(chan os.Signal, 1)
 	signal.Notify(shutdown, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
 
-	// Block until we receive a signal or an error
+	// Block until we receive an error or shutdown signal
 	select {
 	case err := <-serverErrors:
-		return err
+		return fmt.Errorf("server error: %w", err)
 
 	case sig := <-shutdown:
-		log.Info.Printf("Received signal %v, initiating graceful shutdown...", sig)
+		log.Printf("Received shutdown signal: %v. Starting graceful shutdown...", sig)
 
-		// Create context with 30 second timeout for shutdown
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		// Create context with timeout for graceful shutdown
+		ctx, cancel := context.WithTimeout(context.Background(), envs.ShutdownTimeout)
 		defer cancel()
 
-		// Attempt graceful shutdown
-		if err := server.Shutdown(ctx); err != nil {
-			log.Error.Printf("Error during graceful shutdown: %v", err)
-			// Force shutdown if graceful shutdown fails
-			return err
+		// Attempt graceful shutdown of Fiber server
+		log.Println("Shutting down HTTP server...")
+		if err := app.ShutdownWithContext(ctx); err != nil {
+			log.Printf("Error during HTTP server shutdown: %v", err)
+			// Force shutdown
+			if err := app.Shutdown(); err != nil {
+				log.Printf("Error during forced HTTP server shutdown: %v", err)
+			}
+		} else {
+			log.Println("HTTP server shutdown completed successfully")
 		}
 
-		// Check if shutdown completed within timeout
-		if ctx.Err() == context.DeadlineExceeded {
-			log.Error.Println("Graceful shutdown timed out")
-			return errors.New("shutdown timeout exceeded")
-		}
-
-		log.Info.Println("VM Node Agent service stopped gracefully")
+		log.Println("VM Node Agent service stopped successfully")
 	}
 
 	return nil

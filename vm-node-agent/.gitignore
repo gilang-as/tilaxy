@@ -1,43 +1,20 @@
-# Binaries for programs and plugins
+# Binaries
+bin/
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
-bin/
 
-# Test binary, built with `go test -c`
+# Test binary
 *.test
 
-# Output of the go coverage tool
+# Output
 *.out
-coverage.out
-
-# Dependency directories
-vendor/
 
 # Go workspace file
 go.work
 
-# Environment variables
+# Environment
 .env
 .env.local
-
-# IDE specific files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS specific files
-.DS_Store
-Thumbs.db
-
-# Build artifacts
-dist/
-build/
-
-# Temporary files
-tmp/
-temp/
