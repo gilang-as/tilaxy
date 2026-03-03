@@ -128,7 +128,75 @@ make lint
 
 ## Configuration
 
-Configuration is managed through environment variables. Available options will be documented as the service is developed.
+The VM Node Agent uses environment variables for configuration. Copy `.env.example` to `.env` and customize for your environment:
+
+```bash
+cp .env.example .env
+```
+
+### Configuration Options
+
+#### Server Configuration
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `SERVER_HOST` | No | `0.0.0.0` | HTTP server host address |
+| `HTTP_PORT` | Yes | `8081` | HTTP server port (1-65535) |
+| `SHUTDOWN_TIMEOUT_SECONDS` | No | `30` | Graceful shutdown timeout in seconds |
+
+#### Firecracker Configuration
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `FIRECRACKER_BINARY_PATH` | No* | - | Path to Firecracker binary (e.g., `/usr/local/bin/firecracker`) |
+| `FIRECRACKER_SOCKET_DIR` | No | `/tmp/firecracker-sockets` | Directory for Firecracker socket files |
+| `MAX_VMS_PER_NODE` | Yes | `10` | Maximum number of VMs per node (must be > 0) |
+
+*Note: `FIRECRACKER_BINARY_PATH` is required for VM operations. If not set, the agent will start but VM operations will not be available.
+
+#### Logging Configuration
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `LOG_LEVEL` | Yes | `INFO` | Log level: `DEBUG`, `INFO`, `WARN`, or `ERROR` |
+| `LOG_FORMAT` | No | `json` | Log format: `json` or `text` |
+
+#### Integration Configuration
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `WORKSPACE_ENGINE_URL` | No | - | Workspace Engine API URL (e.g., `http://workspace-engine:8080`) |
+
+### Configuration Validation
+
+The application validates configuration at startup:
+- Required fields must be set with valid values
+- Port numbers must be in the range 1-65535
+- Log level must be one of: DEBUG, INFO, WARN, ERROR
+- MAX_VMS_PER_NODE must be greater than 0
+
+If validation fails, the application will exit with a clear error message indicating which configuration is missing or invalid.
+
+### Example Configuration
+
+```bash
+# Server
+SERVER_HOST=0.0.0.0
+HTTP_PORT=8081
+SHUTDOWN_TIMEOUT_SECONDS=30
+
+# Firecracker
+FIRECRACKER_BINARY_PATH=/usr/local/bin/firecracker
+FIRECRACKER_SOCKET_DIR=/tmp/firecracker-sockets
+MAX_VMS_PER_NODE=20
+
+# Logging
+LOG_LEVEL=DEBUG
+LOG_FORMAT=json
+
+# Integration
+WORKSPACE_ENGINE_URL=http://localhost:8080
+```
 
 ## API Endpoints
 

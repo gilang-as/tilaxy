@@ -15,13 +15,16 @@ import (
 )
 
 func RunAPI() error {
+	log.Println("Initializing VM Node Agent...")
+
+	// Load and validate configuration
 	envs, err := config.LoadEnvironments()
 	if err != nil {
-		return err
+		return fmt.Errorf("configuration error: %w", err)
 	}
 
-	log.Printf("Starting vm-node-agent service on port %s", envs.AppPort)
-	log.Printf("Graceful shutdown timeout: %v", envs.ShutdownTimeout)
+	// Log configuration at startup
+	envs.LogConfig()
 
 	// Initialize use case
 	useCase := usecase.NewUseCase()
@@ -38,8 +41,9 @@ func RunAPI() error {
 
 	// Start the server in a goroutine
 	go func() {
-		log.Printf("Server is listening on :%s", envs.AppPort)
-		serverErrors <- app.Listen(":" + envs.AppPort)
+		addr := fmt.Sprintf("%s:%s", envs.Server.Host, envs.Server.Port)
+		log.Printf("HTTP server is listening on %s", addr)
+		serverErrors <- app.Listen(addr)
 	}()
 
 	// Channel to listen for interrupt or terminate signals from OS
@@ -55,7 +59,7 @@ func RunAPI() error {
 		log.Printf("Received shutdown signal: %v. Starting graceful shutdown...", sig)
 
 		// Create context with timeout for graceful shutdown
-		ctx, cancel := context.WithTimeout(context.Background(), envs.ShutdownTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), envs.Server.ShutdownTimeout)
 		defer cancel()
 
 		// Attempt graceful shutdown of Fiber server
